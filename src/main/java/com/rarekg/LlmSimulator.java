@@ -5,8 +5,8 @@ import java.security.MessageDigest;
 import java.util.*;
 import java.util.regex.*;
 
-/** LLM 受限三件套（动作提案 / 路径打分 / 中文解释）+ 官方本体幻觉裁决器。
- *  确定性模拟，MD5 哈希与 Python 版 SimulatedLLM 同构，逐位可复现、无需 API Key。 */
+/** LLM 模拟（动作提案、路径打分、中文解释）与本体幻觉裁决器。
+ *  基于 MD5 哈希生成确定性结果，行为与 Python 版 SimulatedLLM 一致。 */
 public final class LlmSimulator {
     private final Kg kg;
     public final double hallucinationRate;

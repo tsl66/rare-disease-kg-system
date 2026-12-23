@@ -2,7 +2,7 @@ package com.rarekg;
 
 import java.util.*;
 
-/** 实验编排服务：预算扫描 / 幻觉消融 / 12 配置矩阵 / GA / ML 评估，全部由 Java 后端实时计算。 */
+/** 实验服务：预算扫描、幻觉消融、12 配置矩阵、GA、ML 评估。 */
 public final class ExperimentService {
     public static final SearchEngine.Params H0 = new SearchEngine.Params(0, 1, 0, 0, 2, 0, 0);
     public static final SearchEngine.Params H1 = new SearchEngine.Params(0, 1, 1, 0, 2, 0, 0);

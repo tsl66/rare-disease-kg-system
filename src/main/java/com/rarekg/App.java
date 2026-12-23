@@ -7,8 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 
-/** 系统入口：加载自包含 HPO-like 知识图谱，启动 Java REST 后端 + 静态前端服务。
- *  零第三方依赖，JDK 12+ 直接编译运行。 */
+/** 系统入口：加载知识图谱 data/kg.json，启动 REST 服务并托管 web/ 静态文件。 */
 public final class App {
     private static Path baseDir;
 

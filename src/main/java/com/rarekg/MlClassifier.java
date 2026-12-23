@@ -2,7 +2,7 @@ package com.rarekg;
 
 import java.util.*;
 
-/** 纯 Java 路径价值分类器：逻辑回归 + 浅层 GBDT + 5 折分层 AUC + 基因级剪枝对照。
+/** 路径价值分类器：逻辑回归、浅层 GBDT、5 折分层 AUC 与基因级剪枝对照。
  *  7 维图特征由 Rules.FEATURE_NAMES 定义；正样本 = 路径终点基因命中真值。 */
 public final class MlClassifier {
     public static final class Data {

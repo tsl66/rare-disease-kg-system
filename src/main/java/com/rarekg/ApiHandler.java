@@ -5,7 +5,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
-/** REST API 处理器：推理实验、图谱查询、实时消融实验。 */
+/** REST API 处理器：推理、图谱查询与实验接口。 */
 public final class ApiHandler {
     private final Kg kg;
     private final SearchEngine engine;

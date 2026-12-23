@@ -1,6 +1,6 @@
 /* ============================================================
    罕见病知识图谱多跳推理系统 · 前端交互
-   所有指标均来自 Java 后端 REST 接口实时计算
+   指标数据来自后端 REST 接口
    ============================================================ */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -83,7 +83,7 @@ async function init() {
     $('healthBadge').classList.add('down');
     $('healthText').textContent = '后端未连接';
     setVerdict('warn', '!', '无法连接 Java 后端', [['提示', '请先在 rare-disease-kg-system 目录运行 start.bat 或 start.sh']]);
-    $('pathCanvas').innerHTML = placeholder('等待后端服务', '启动后刷新页面即可');
+    $('pathCanvas').innerHTML = placeholder('等待后端服务', '启动后刷新页面');
     toast(e.message, true);
     return;
   }
@@ -109,7 +109,7 @@ function setLabPlaceholders() {
   $('traceGrid').innerHTML = '';
   $('explainBox').innerHTML = placeholder('等待推理结果');
   ['budgetChart', 'hallChart', 'matrixTable', 'gaChart', 'mlInfo'].forEach(id => {
-    $(id).innerHTML = placeholder('尚未计算', '点击左侧「一键复现全部实验」');
+    $(id).innerHTML = placeholder('尚未计算', '点击左侧「运行全部实验」');
   });
   $('budgetChart').dataset.filled = '';
   $('hallChart').dataset.filled = '';
@@ -471,8 +471,8 @@ function renderExplain(d) {
   const box = $('explainBox');
   if (d.mode === 'none' || !d.explanation) {
     box.innerHTML = `<div class="note-box">
-      <b>当前为纯符号推理模式</b>
-      <span>未调用 LLM 语义引导。切换到「盲信」可观察幻觉如何让 Top-1 下滑；切换到「裁决器」可查看编造节点被存在性硬判定拦截，以及解释文本的 ID 审计结果。</span>
+      <b>当前为符号推理模式</b>
+      <span>未使用 LLM 语义引导。可切换到「盲信」或「裁决器」查看不同模式的输出。</span>
     </div>`;
     return;
   }
@@ -691,7 +691,7 @@ async function runAllExperiments() {
     return true;
   })().finally(() => {
     state.expRunning = null;
-    setBusy(btn, false, '一键复现全部实验');
+    setBusy(btn, false, '运行全部实验');
   });
   return state.expRunning;
 }
@@ -941,11 +941,11 @@ function renderArch() {
     },
     {
       c: '#d98a1c', tag: '推理与增强层', title: '统一预算搜索内核 + 混合增强组件',
-      sub: 'BFS / A*(h0·h1·h3·hGA) / MCTS 共享预算口径；LLM 只做受限结构化评估，不直接给答案',
+      sub: 'BFS / A*(h0·h1·h3·hGA) / MCTS 共用预算口径；LLM 用于结构化评估与解释',
       chips: ['BFS', 'A*', 'MCTS', 'GA 7 维调参', 'LLM 提案-打分-解释', '本体幻觉裁决器', '规则 R1–R4', 'LR + GBDT']
     },
     {
-      c: '#64748b', tag: '数据层', title: '自包含知识图谱与任务集（data/kg.json）',
+      c: '#64748b', tag: '数据层', title: '知识图谱与任务集（data/kg.json）',
       sub: 'HPO-like 表型 DAG + OMIM 疾病 + NCBIGene 基因；train / val / test 按疾病切分',
       chips: ['417 节点', '297 表型', '60 疾病', '60 基因', '240 任务', '240 题：144 / 48 / 48']
     }
@@ -967,13 +967,13 @@ function renderPrinciples() {
     <h4>状态空间</h4>
     <p>状态 <code>s=(v, nodes, edges, g, diseases)</code>；动作 <code>Gen</code>（沿 is_a 上溯泛化，代价 λ·IC 损失）、<code>ToDisease</code>（反向 has_phenotype 关联疾病）、<code>ToGene</code>（反向 causes 到达致病基因）。</p>
     <h4>统一预算口径</h4>
-    <p>BFS / A* / MCTS 共用 <code>search(problem, algo, budget)</code>，预算统一定义为「访问过的不同图节点数」，避免 MCTS 迭代次数与 BFS 扩展数不可直接比较的口径陷阱。</p>
+    <p>BFS / A* / MCTS 共用 <code>search(problem, algo, budget)</code>，预算按访问过的不同图节点数计算。</p>
     <h4>启发函数 h(n)</h4>
-    <p>疾病层 <code>ε·(1+β·(1−dis_sim/ICmax))</code>（Phenomizer BMA 相似度）；表型层 <code>ε·(2+λ·(ICmax−IC(v))+β·(1−Resnik/ICmax)+γ/(1+n_dis))</code>；当 <code>λ=β=γ=0</code> 时严格退化为 UCS。</p>
+    <p>疾病层 <code>ε·(1+β·(1−dis_sim/ICmax))</code>（Phenomizer BMA 相似度）；表型层 <code>ε·(2+λ·(ICmax−IC(v))+β·(1−Resnik/ICmax)+γ/(1+n_dis))</code>；当 <code>λ=β=γ=0</code> 时退化为 UCS。</p>
     <h4>打分与聚合</h4>
-    <p><code>w(π)=exp(−g(π))·(1+sim_dis(π)/ICmax)</code>；基因最终得分 <code>max(π)·(1+0.05·ln(1+|Π(g)|))</code>。按路径经过的疾病加权，使用 max 聚合而非 sum，避免低质量路径稀释真值基因。</p>
+    <p><code>w(π)=exp(−g(π))·(1+sim_dis(π)/ICmax)</code>；基因得分为 <code>max(π)·(1+0.05·ln(1+|Π(g)|))</code>，按路径经过的疾病加权，聚合方式为 max。</p>
     <h4>LLM 受限辅助与幻觉裁决</h4>
-    <p>LLM 只输出节点 / 边的结构化评估，绝不直接给答案；编造节点由官方 KG 节点表硬判定拦截，解释文本中的 HP / OMIM / NCBIGene ID 可被正则审计并高亮标记。</p>`;
+    <p>LLM 输出节点与边的结构化评估及文字解释；生成的节点需通过图谱校验，解释中的 HP / OMIM / NCBIGene ID 会被校验并高亮。</p>`;
 }
 
 function renderApiTable() {
@@ -988,7 +988,7 @@ function renderApiTable() {
     ['GET', '/api/experiments/matrix', '12 配置矩阵 C0–C11（预算 20）'],
     ['GET', '/api/experiments/ga', 'GA 优化 7 维启发函数（验证集选择）'],
     ['GET', '/api/experiments/ml', 'LR / GBDT 5 折 AUC 与剪枝对照'],
-    ['GET', '/api/experiments/run-all', '一键复现全部五组实验']
+    ['GET', '/api/experiments/run-all', '运行全部五组实验']
   ];
   $('apiTable').innerHTML = `<table class="api-table"><thead><tr><th>方法</th><th>路径</th><th>说明</th></tr></thead><tbody>` +
     rows.map(([m, p, d]) => `<tr><td><span class="api-method ${m}">${m}</span></td><td><span class="api-path">${esc(p)}</span></td><td class="hint" style="color:var(--ink-2)">${esc(d)}</td></tr>`).join('') +
@@ -1005,13 +1005,13 @@ function renderKeyNumbers() {
     box.innerHTML = [
       ['417', '知识图谱节点', '297 表型 / 60 疾病 / 60 基因'],
       ['240', '评测任务', 'train 144 · val 48 · test 48'],
-      ['11', 'REST 接口', 'Java HttpServer · 零第三方依赖'],
-      ['0', '外部依赖', 'JDK 12+ 直接编译运行']
+      ['11', 'REST 接口', 'Java HttpServer'],
+      ['12+', 'JDK 版本', 'OpenJDK 12 及以上']
     ].map(([v, l, s]) => `<div class="key-card"><div class="key-val">${esc(v)}</div><div class="key-label">${esc(l)}</div><div class="key-sub">${esc(s)}</div></div>`).join('');
     return;
   }
 
-  ks.textContent = '来自后端实时计算';
+  ks.textContent = '来自后端接口';
   const bs = e.budget['15'] || e.budget[String(((e.budget.meta && e.budget.meta.budgets) || [10, 15])[1])];
   const rates = Object.keys(e.hall).filter(k => k !== 'meta' && k !== 'baseline' && isFinite(+k)).map(Number).sort((a, b) => a - b);
   const topRate = rates[rates.length - 1];

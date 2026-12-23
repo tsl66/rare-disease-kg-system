@@ -2,9 +2,9 @@ package com.rarekg;
 
 import java.util.*;
 
-/** 统一状态空间搜索内核：BFS / A* / MCTS + 启发函数 + 基因打分聚合。
- *  严格对应 DESIGN.md §3-§5：预算统一为「访问过的不同图节点数」；
- *  打分按路径经过的疾病加权；聚合用 max + 0.05·ln(1+|Π(g)|)。 */
+/** 状态空间搜索：BFS / A* / MCTS、启发函数与基因得分聚合。
+ *  预算按访问过的不同图节点数计算；路径得分按经过的疾病加权，
+ *  基因聚合用 max + 0.05·ln(1+|Π(g)|)。 */
 public final class SearchEngine {
     public static final double DEFAULT_LAM = 0.4, DEFAULT_EPS = 1.0, DEFAULT_BETA = 1.0, DEFAULT_GAMMA = 0.0;
     public static final int[] FANOUT_OPTIONS = {50, 100, 200, 400};
@@ -98,7 +98,7 @@ public final class SearchEngine {
     private final Kg kg;
     public SearchEngine(Kg kg) { this.kg = kg; }
 
-    /** 启发函数 h(v)：UCS 基线时严格为 0；疾病层用 Phenomizer BMA，表型层用 Resnik+IC 上溯惩罚。 */
+    /** 启发函数 h(v)：UCS 基线为 0；疾病层用 Phenomizer BMA，表型层用 Resnik + IC 上溯惩罚。 */
     public double h(List<String> pq, String v, Params p) {
         if (p.lam == 0 && p.beta == 0 && p.gamma == 0) return 0.0;
         String t = kg.typeOf(v);

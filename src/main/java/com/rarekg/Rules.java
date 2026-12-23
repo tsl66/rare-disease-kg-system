@@ -2,8 +2,8 @@ package com.rarekg;
 
 import java.util.*;
 
-/** R1-R4 专家规则 + 7 维路径特征（对应 DESIGN.md §7.2 / 报告 §8）。
- *  结论：只做安全过滤(R3/R4)，不做重排惩罚(R2，误伤多效性真值基因)。 */
+/** R1–R4 规则与 7 维路径特征。
+ *  启用 R3/R4 过滤；R2（多效性降权）默认关闭，避免误伤多效性真值基因。 */
 public final class Rules {
     public static final String[] FEATURE_NAMES = {
         "hops", "cost", "avg_ic", "min_ic", "pheno_cov", "dis_gene_cnt", "n_diseases"

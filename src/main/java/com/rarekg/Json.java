@@ -2,7 +2,7 @@ package com.rarekg;
 
 import java.util.*;
 
-/** 零依赖轻量 JSON 解析器与序列化器（支持对象/数组/字符串/数值/布尔/null）。 */
+/** JSON 解析与序列化，支持对象、数组、字符串、数值、布尔与 null。 */
 public final class Json {
     private Json() {}
 

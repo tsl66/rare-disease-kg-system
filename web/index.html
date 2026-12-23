@@ -120,7 +120,6 @@
       </details>
 
       <button type="button" class="btn primary" id="runBtn">运行多跳推理</button>
-      <div class="note">所有结果由 Java 后端实时计算，非预生成静态数据。</div>
     </section>
 
     <!-- 02 图谱浏览 -->
@@ -144,16 +143,16 @@
 
     <!-- 03 消融实验 -->
     <section class="side-panel" data-panel="ablation">
-      <div class="panel-head"><h2>消融实验</h2><span class="pill">实时计算</span></div>
+      <div class="panel-head"><h2>消融实验</h2><span class="pill">5 组实验</span></div>
       <div class="field">
         <label for="capSelect">任务规模（test 前 N 题）</label>
         <select id="capSelect">
-          <option value="20">20 题 · 快速</option>
+          <option value="20">20 题</option>
           <option value="40">40 题</option>
-          <option value="60" selected>60 题 · 完整</option>
+          <option value="60" selected>60 题</option>
         </select>
       </div>
-      <button type="button" class="btn primary" id="runAllBtn">一键复现全部实验</button>
+      <button type="button" class="btn primary" id="runAllBtn">运行全部实验</button>
       <div class="divider"></div>
       <span class="label">单项重算</span>
       <div class="mini-grid">
@@ -163,21 +162,21 @@
         <button type="button" class="btn soft sm" data-exp="ga">GA 优化</button>
         <button type="button" class="btn soft sm" data-exp="ml">ML 评估</button>
       </div>
-      <div class="note">预算扫描 7 档 × 4 算法 · 幻觉消融 5 档 × 2 模式 · 12 配置矩阵 · GA 25 代 · ML 5 折交叉验证，全部由 Java 后端 CPU 实时计算。</div>
+      <div class="note">预算扫描 7 档 × 4 算法 · 幻觉消融 5 档 × 2 模式 · 12 配置矩阵 · GA 25 代 · ML 5 折交叉验证。</div>
     </section>
 
     <!-- 04 系统与原理 -->
     <section class="side-panel" data-panel="arch">
-      <div class="panel-head"><h2>技术栈</h2><span class="pill">零第三方依赖</span></div>
+      <div class="panel-head"><h2>技术栈</h2><span class="pill">Java 12+</span></div>
       <dl class="spec-list">
         <div><dt>前端</dt><dd>原生 HTML / CSS / JS</dd></div>
         <div><dt>后端</dt><dd>Java 12+ HttpServer</dd></div>
         <div><dt>数据</dt><dd>kg.json · 417 节点</dd></div>
         <div><dt>任务</dt><dd>240 题 · train/val/test</dd></div>
-        <div><dt>外部依赖</dt><dd>0 个第三方库</dd></div>
+        <div><dt>第三方库</dt><dd>无</dd></div>
         <div><dt>启动</dt><dd><code>start.bat</code> / <code>start.sh</code></dd></div>
       </dl>
-      <div class="note">接口返回 JSON，前端不做任何本地硬编码指标；关键词与参数修改后实时请求后端重算。</div>
+      <div class="note">页面数据均通过后端接口获取，修改参数后会重新请求计算。</div>
     </section>
   </aside>
 
@@ -268,7 +267,6 @@
     <div class="view" id="view-ablation">
       <div class="toolbar">
         <div class="toolbar-left"><span class="badge b" id="expScope">test · 60 题</span><span class="hint" id="expStatus">尚未计算</span></div>
-        <span class="hint">Java 后端实时计算 · 无预生成数据</span>
       </div>
 
       <div class="two-col">
@@ -319,7 +317,7 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><div><h3>关键实验数字</h3><span class="tag" id="keyStatus">来自后端实时计算</span></div></div>
+        <div class="card-head"><div><h3>关键实验数字</h3><span class="tag" id="keyStatus">来自后端接口</span></div></div>
         <div id="keyNumbers" class="key-numbers"></div>
       </div>
     </div>
