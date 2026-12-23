@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>罕见病知识图谱多跳推理系统</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b5bdb'/%3E%3Ccircle cx='9' cy='10' r='3' fill='white'/%3E%3Ccircle cx='23' cy='12' r='3' fill='white'/%3E%3Ccircle cx='12' cy='23' r='3' fill='white'/%3E%3Cpath d='M12 11l8 1M11 13l1 7M21 14l-7 7' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+        <circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="9" r="2.4"/><circle cx="8" cy="18" r="2.4"/>
+        <path d="M8.1 6.9l7.5 1.6M7.4 8.2l.5 7.4M15.9 10.6l-6.4 5.8"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <div class="brand-title">罕见病知识图谱多跳推理系统</div>
+      <div class="brand-sub">AMCTS 启发式搜索 · GA 调参 · LLM 幻觉裁决</div>
+    </div>
+  </div>
+  <nav class="tabs" id="navTabs" aria-label="主导航">
+    <button type="button" class="tab active" data-view="lab">推理实验台</button>
+    <button type="button" class="tab" data-view="graph">图谱浏览器</button>
+    <button type="button" class="tab" data-view="ablation">消融实验</button>
+    <button type="button" class="tab" data-view="arch">系统与原理</button>
+  </nav>
+  <div class="status" id="healthBadge"><span class="dot"></span><span id="healthText">连接中…</span></div>
+</header>
+
+<main class="shell">
+  <!-- 左侧：每个视图独立面板，避免无效按钮 -->
+  <aside class="sidebar">
+    <!-- 01 实验台控制 -->
+    <section class="side-panel active" data-panel="lab">
+      <div class="panel-head">
+        <h2>实验控制台</h2><span class="pill">POST /api/reason</span>
+      </div>
+
+      <div class="field">
+        <div class="field-top">
+          <label for="taskSelect">病例 / 测试任务</label>
+          <button type="button" class="link-btn" id="randomTaskBtn">随机一题</button>
+        </div>
+        <select id="taskSelect"></select>
+      </div>
+
+      <div class="field">
+        <span class="label">搜索算法</span>
+        <div class="seg" id="algoSeg" role="group" aria-label="搜索算法">
+          <button type="button" class="seg-btn active" data-algo="astar">A* 启发</button>
+          <button type="button" class="seg-btn" data-algo="bfs">BFS 盲搜</button>
+          <button type="button" class="seg-btn" data-algo="mcts">MCTS</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-top">
+          <label for="budgetRange">统一预算</label><span class="val" id="budgetVal">20 节点</span>
+        </div>
+        <input type="range" id="budgetRange" min="5" max="160" step="5" value="20">
+        <div class="range-scale"><span>5</span><span>80</span><span>160</span></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="field">
+        <span class="label">LLM 语义引导</span>
+        <div class="seg" id="modeSeg" role="group" aria-label="LLM 模式">
+          <button type="button" class="seg-btn active" data-mode="none">关闭</button>
+          <button type="button" class="seg-btn" data-mode="naive">盲信</button>
+          <button type="button" class="seg-btn" data-mode="arbited">裁决器</button>
+        </div>
+        <div class="sub-field" id="hallWrap" hidden>
+          <div class="field-top">
+            <label for="hallRange">幻觉率</label><span class="val" id="hallVal">0.40</span>
+          </div>
+          <input type="range" id="hallRange" min="0.1" max="0.5" step="0.05" value="0.4">
+          <div class="range-scale"><span>0.10</span><span>漏检固定 0.10</span><span>0.50</span></div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="field">
+        <span class="label">专家规则</span>
+        <div class="switch-list">
+          <label class="switch-row">
+            <span><b>R3</b> 冗余路径剪枝<small>裁剪同终点低质路径</small></span>
+            <input type="checkbox" id="r3" checked><i></i>
+          </label>
+          <label class="switch-row">
+            <span><b>R4</b> 包含式疾病过滤<small>过滤无贡献疾病子集</small></span>
+            <input type="checkbox" id="r4" checked><i></i>
+          </label>
+          <label class="switch-row">
+            <span><b>R2</b> 多效性降权<small>负结果复现开关</small></span>
+            <input type="checkbox" id="r2"><i></i>
+          </label>
+        </div>
+      </div>
+
+      <details class="advanced">
+        <summary>启发函数 h(n) 参数<span class="mini">GA 7 维</span></summary>
+        <div class="grid-2">
+          <label class="field"><span>λ 上溯惩罚</span><input type="number" id="lam" value="0.40" step="0.05" min="0" max="2.5"></label>
+          <label class="field"><span>ε 膨胀因子</span><input type="number" id="eps" value="1.00" step="0.05" min="0.3" max="3"></label>
+          <label class="field"><span>β 相似度权重</span><input type="number" id="beta" value="1.00" step="0.05" min="0" max="3"></label>
+          <label class="field"><span>γ 疾病频次</span><input type="number" id="gamma" value="0.00" step="0.05" min="0" max="3"></label>
+          <label class="field"><span>最大跳数 d</span>
+            <select id="dIdx"><option value="0">4 跳</option><option value="1">5 跳</option><option value="2">6 跳</option></select>
+          </label>
+          <label class="field"><span>扇出上限 f</span>
+            <select id="fIdx"><option value="0">50</option><option value="1">100</option><option value="2" selected>200</option><option value="3">400</option></select>
+          </label>
+        </div>
+        <button type="button" class="btn soft sm block" id="applyGaBtn">载入 GA 最优参数</button>
+      </details>
+
+      <button type="button" class="btn primary" id="runBtn">运行多跳推理</button>
+      <div class="note">所有结果由 Java 后端实时计算，非预生成静态数据。</div>
+    </section>
+
+    <!-- 02 图谱浏览 -->
+    <section class="side-panel" data-panel="graph">
+      <div class="panel-head"><h2>图谱浏览</h2><span class="pill">GET /api/node</span></div>
+      <p class="panel-desc">点击示例节点，或在右侧输入任意节点 ID 查询属性与邻接关系。</p>
+      <div class="quick-list">
+        <button type="button" class="quick-node" data-node="HP:000204002"><i class="dot p"></i><span><b>HP:000204002</b><small>表型 · 祖先层 L2</small></span></button>
+        <button type="button" class="quick-node" data-node="OMIM:600002"><i class="dot d"></i><span><b>OMIM:600002</b><small>疾病 · Developmental disorder</small></span></button>
+        <button type="button" class="quick-node" data-node="NCBIGene:1002"><i class="dot g"></i><span><b>NCBIGene:1002</b><small>基因 · ATP6V0A2</small></span></button>
+        <button type="button" class="quick-node" data-node="NCBIGene:9000144"><i class="dot bad"></i><span><b>NCBIGene:9000144</b><small>虚构节点 · 裁决器拦截示例</small></span></button>
+      </div>
+      <div class="divider"></div>
+      <div class="legend-box">
+        <span><i class="dot p"></i>P 表型 Phenotype</span>
+        <span><i class="dot d"></i>D 疾病 Disease</span>
+        <span><i class="dot g"></i>G 基因 Gene</span>
+      </div>
+      <div class="note">IC 为该节点在表型 DAG 中的信息量；节点存在性由官方 KG 节点表硬判定，LLM 编造的 ID 会被裁决器拦截。</div>
+    </section>
+
+    <!-- 03 消融实验 -->
+    <section class="side-panel" data-panel="ablation">
+      <div class="panel-head"><h2>消融实验</h2><span class="pill">实时计算</span></div>
+      <div class="field">
+        <label for="capSelect">任务规模（test 前 N 题）</label>
+        <select id="capSelect">
+          <option value="20">20 题 · 快速</option>
+          <option value="40">40 题</option>
+          <option value="60" selected>60 题 · 完整</option>
+        </select>
+      </div>
+      <button type="button" class="btn primary" id="runAllBtn">一键复现全部实验</button>
+      <div class="divider"></div>
+      <span class="label">单项重算</span>
+      <div class="mini-grid">
+        <button type="button" class="btn soft sm" data-exp="budget">预算扫描</button>
+        <button type="button" class="btn soft sm" data-exp="hall">幻觉消融</button>
+        <button type="button" class="btn soft sm" data-exp="matrix">配置矩阵</button>
+        <button type="button" class="btn soft sm" data-exp="ga">GA 优化</button>
+        <button type="button" class="btn soft sm" data-exp="ml">ML 评估</button>
+      </div>
+      <div class="note">预算扫描 7 档 × 4 算法 · 幻觉消融 5 档 × 2 模式 · 12 配置矩阵 · GA 25 代 · ML 5 折交叉验证，全部由 Java 后端 CPU 实时计算。</div>
+    </section>
+
+    <!-- 04 系统与原理 -->
+    <section class="side-panel" data-panel="arch">
+      <div class="panel-head"><h2>技术栈</h2><span class="pill">零第三方依赖</span></div>
+      <dl class="spec-list">
+        <div><dt>前端</dt><dd>原生 HTML / CSS / JS</dd></div>
+        <div><dt>后端</dt><dd>Java 12+ HttpServer</dd></div>
+        <div><dt>数据</dt><dd>kg.json · 417 节点</dd></div>
+        <div><dt>任务</dt><dd>240 题 · train/val/test</dd></div>
+        <div><dt>外部依赖</dt><dd>0 个第三方库</dd></div>
+        <div><dt>启动</dt><dd><code>start.bat</code> / <code>start.sh</code></dd></div>
+      </dl>
+      <div class="note">接口返回 JSON，前端不做任何本地硬编码指标；关键词与参数修改后实时请求后端重算。</div>
+    </section>
+  </aside>
+
+  <!-- 右侧内容 -->
+  <section class="content">
+    <!-- 01 推理实验台 -->
+    <div class="view active" id="view-lab">
+      <div class="verdict" id="verdict">
+        <div class="verdict-icon" id="verdictIcon">…</div>
+        <div class="verdict-body">
+          <div class="verdict-text" id="conclusion">正在连接 Java 后端…</div>
+          <div class="verdict-meta" id="runMeta"></div>
+        </div>
+      </div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>命中推理链</h3><span class="tag">表型 → 泛化上溯 → 疾病 → 致病基因 · 点击节点查看图谱</span></div>
+          <div class="legend">
+            <span><i class="p"></i>P 表型</span><span><i class="d"></i>D 疾病</span><span><i class="g"></i>G 基因</span>
+          </div>
+        </div>
+        <div id="pathCanvas" class="canvas"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><div><h3>候选基因排序</h3><span class="tag">max 聚合 + 0.05·ln(1+|Π|) 微调</span></div></div>
+          <div id="rankTable" class="table-wrap"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>同预算算法对比</h3><span class="tag">固定基线配置 · 同一预算口径</span></div></div>
+          <div id="algoCompare" class="table-wrap"></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div><h3>搜索足迹</h3><span class="tag" id="traceInfo">—</span></div>
+            <button type="button" class="btn soft sm" id="playBtn">▶ 播放</button>
+          </div>
+          <div id="traceGrid" class="trace-grid"></div>
+          <div class="hint">方格编号为访问顺序；高亮环为命中路径节点；点击方格跳转图谱。空格键可播放 / 暂停。</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>LLM 解释与幻觉审计</h3><span class="tag">解释文本 ID 正则审计 + 节点存在性硬判定</span></div></div>
+          <div id="explainBox"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 02 图谱浏览器 -->
+    <div class="view" id="view-graph">
+      <div class="card">
+        <div class="card-head">
+          <div><h3>节点检索</h3><span class="tag">HPO-like 表型 DAG · OMIM 疾病 · NCBIGene 基因</span></div>
+          <button type="button" class="btn ghost sm" id="backToLabBtn" hidden>← 返回实验台</button>
+        </div>
+        <div class="search-row">
+          <div class="input-wrap">
+            <input type="text" id="nodeInput" placeholder="输入节点 ID，如 HP:000204002" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn primary sm" id="nodeSearchBtn">查询节点</button>
+          </div>
+          <div class="search-hint">示例：
+            <button type="button" class="chip-btn" data-node="HP:000204002">HP:000204002</button>
+            <button type="button" class="chip-btn" data-node="OMIM:600002">OMIM:600002</button>
+            <button type="button" class="chip-btn" data-node="NCBIGene:1002">NCBIGene:1002</button>
+            <button type="button" class="chip-btn danger" data-node="NCBIGene:9000144">虚构节点示例</button>
+          </div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><div><h3>节点属性与邻接关系</h3><span class="tag" id="nodeMetaTag"></span></div></div>
+          <div id="nodeInfo" class="node-info"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>局部邻域</h3><span class="tag">点击邻居继续跳转</span></div></div>
+          <div id="nodeCanvas" class="canvas"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03 消融实验 -->
+    <div class="view" id="view-ablation">
+      <div class="toolbar">
+        <div class="toolbar-left"><span class="badge b" id="expScope">test · 60 题</span><span class="hint" id="expStatus">尚未计算</span></div>
+        <span class="hint">Java 后端实时计算 · 无预生成数据</span>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><div><h3>预算扫描</h3><span class="tag">Top-10 命中率 vs 统一预算</span></div><span class="status-dot" data-sec="budget"></span></div>
+          <div id="budgetChart" class="canvas"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>LLM 幻觉消融</h3><span class="tag">Top-1 vs 幻觉率（漏检 0.10）</span></div><span class="status-dot" data-sec="hall"></span></div>
+          <div id="hallChart" class="canvas"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h3>12 配置消融矩阵</h3><span class="tag">test 集 · 统一预算 20</span></div><span class="status-dot" data-sec="matrix"></span></div>
+        <div id="matrixTable" class="table-wrap"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><div><h3>GA 启发函数进化</h3><span class="tag">7 维染色体 · 锦标赛选择 + 精英保留</span></div><span class="status-dot" data-sec="ga"></span></div>
+          <div id="gaChart" class="canvas"></div>
+          <div id="gaFoot"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>ML 路径价值评估</h3><span class="tag">逻辑回归 + GBDT · 5 折 AUC</span></div><span class="status-dot" data-sec="ml"></span></div>
+          <div id="mlInfo"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 04 系统与原理 -->
+    <div class="view" id="view-arch">
+      <div class="card">
+        <div class="card-head"><div><h3>系统架构</h3><span class="tag">Java 后端 + 原生 Web 前端 · REST / JSON</span></div></div>
+        <div id="arch" class="arch"></div>
+      </div>
+
+      <div class="two-col arch-grid">
+        <div class="card">
+          <div class="card-head"><div><h3>状态空间与统一预算</h3><span class="tag">建模口径</span></div></div>
+          <div id="principles" class="prose"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>REST API</h3><span class="tag">11 个接口 · 全部返回 JSON</span></div></div>
+          <div id="apiTable" class="table-wrap"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h3>关键实验数字</h3><span class="tag" id="keyStatus">来自后端实时计算</span></div></div>
+        <div id="keyNumbers" class="key-numbers"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

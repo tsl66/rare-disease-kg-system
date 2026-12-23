@@ -1,0 +1,16 @@
+# Java 编译输出
+out/
+*.class
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 本地演示录制材料（不随仓库上传）
+demo/
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
